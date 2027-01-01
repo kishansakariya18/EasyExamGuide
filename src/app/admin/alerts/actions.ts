@@ -1,9 +1,9 @@
 "use server";
 import { updateTag } from "next/cache";
-import { AlertInput, alertPublishErrors, type Intent, type SaveResult, slugify, zodErrors } from "@/lib/admin-input";
+import { AlertInput, alertPublishErrors, type Intent, type SaveResult, zodErrors } from "@/lib/admin-input";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { isDuplicate, keepOldAddress, nextStatus } from "@/lib/publish";
+import { categoryIdFor, isDuplicate, keepOldAddress, nextStatus } from "@/lib/publish";
 
 export async function saveAlert(id: string | null, intent: Intent, form: FormData): Promise<SaveResult> {
   await requireAdmin();
@@ -18,12 +18,9 @@ export async function saveAlert(id: string | null, intent: Intent, form: FormDat
   }
 
   const { category, ...fields } = parsed.data;
-  const categorySlug = slugify(category);
   try {
     const saved = await db.$transaction(async (tx) => {
-      const categoryId = categorySlug
-        ? (await tx.category.upsert({ where: { slug: categorySlug }, update: {}, create: { slug: categorySlug, name: category } })).id
-        : null;
+      const categoryId = await categoryIdFor(tx, category);
       const data = { ...fields, ...state, categoryId };
       await keepOldAddress(tx, "/exam-alerts", before, fields.slug);
       return before ? tx.examAlert.update({ where: { id: before.id }, data }) : tx.examAlert.create({ data });

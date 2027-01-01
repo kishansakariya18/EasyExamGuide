@@ -1,7 +1,7 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import type { ContentStatus } from "@/generated/prisma/enums";
-import type { Intent } from "./admin-input";
+import { type Intent, slugify } from "./admin-input";
 
 type Before = { slug: string; status: ContentStatus; publishedAt: Date | null } | null;
 
@@ -20,6 +20,13 @@ export async function keepOldAddress(tx: Prisma.TransactionClient, base: string,
   const fromPath = `${base}/${before.slug}`;
   await tx.redirect.updateMany({ where: { toPath: fromPath }, data: { toPath } }); // no chains
   await tx.redirect.upsert({ where: { fromPath }, update: { toPath }, create: { fromPath, toPath } });
+}
+
+/** Finds the category by name, or adds it. An empty name means no category. */
+export async function categoryIdFor(tx: Prisma.TransactionClient, name: string) {
+  const slug = slugify(name);
+  if (!slug) return null;
+  return (await tx.category.upsert({ where: { slug }, update: {}, create: { slug, name } })).id;
 }
 
 export const isDuplicate = (error: unknown) =>

@@ -4,6 +4,7 @@ import type { Thing, WithContext } from "schema-dts";
 export const SITE = {
   name: "Easy Exam Guide",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  live: process.env.SITE_LIVE === "true", // until then, Google is told not to list the site
   description: "Exam alerts, math and reasoning tricks, and courses for competitive exams.",
   social: [
     { name: "Instagram", url: "https://www.instagram.com/easy_exam_tricks/" },

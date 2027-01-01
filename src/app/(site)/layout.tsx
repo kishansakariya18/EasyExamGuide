@@ -6,6 +6,7 @@ const NAV = [
   { href: "/exam-alerts", label: "Exam alerts" },
   { href: "/tricks/math", label: "Math" },
   { href: "/tricks/reasoning", label: "Reasoning" },
+  { href: "/blog", label: "Blog" },
 ];
 
 export default async function SiteLayout({ children }: LayoutProps<"/">) {
@@ -21,7 +22,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <header className="border-b border-line">
         <div className="wrap flex flex-wrap items-center justify-between gap-x-8 py-2">
           <Link href="/" className="grid min-h-11 place-items-center text-xl font-extrabold text-pen">{SITE.name}</Link>
-          <nav aria-label="Main" className="flex gap-6">
+          <nav aria-label="Main" className="flex gap-5 sm:gap-6">
             {NAV.map((n) => <Link key={n.href} href={n.href} className="grid min-h-11 place-items-center font-semibold hover:text-pen">{n.label}</Link>)}
           </nav>
         </div>

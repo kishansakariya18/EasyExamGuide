@@ -14,6 +14,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           <nav aria-label="Admin" className="flex gap-6">
             <Link className="grid min-h-12 place-items-center font-semibold" href="/admin/alerts">Alerts</Link>
             <Link className="grid min-h-12 place-items-center font-semibold" href="/admin/tricks">Tricks</Link>
+            <Link className="grid min-h-12 place-items-center font-semibold" href="/admin/posts">Blog</Link>
             <Link className="grid min-h-12 place-items-center" href="/">View site</Link>
           </nav>
         </div>

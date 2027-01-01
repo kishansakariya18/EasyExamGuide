@@ -19,7 +19,8 @@ export const ALERT_TYPES = ["NOTIFICATION", "ADMIT_CARD", "EXAM_DATE", "ANSWER_K
 
 // Drafts need only a title and an address. Publishing also runs the checks further down.
 export const AlertInput = z.object({
-  title, slug,
+  title,
+  slug: slug.refine((s) => s !== "category", "This address is used by a list page"),
   summary: z.string().trim().max(200, "Keep the summary under 200 characters"),
   body: z.string(),
   type: z.enum(ALERT_TYPES),
@@ -41,6 +42,21 @@ export function alertPublishErrors(a: z.output<typeof AlertInput>) {
   if (!a.organisation) e.organisation = "Add the organisation";
   if (!a.notificationUrl && !a.officialSite) e.officialSite = "Add an official link so students can check the facts";
   if (a.applyStart && a.applyEnd && a.applyEnd < a.applyStart) e.applyEnd = "The last date is before the start date";
+  return e;
+}
+
+export const PostInput = z.object({
+  title, slug,
+  excerpt: z.string().trim().max(200, "Keep the summary under 200 characters"),
+  body: z.string(),
+  category: z.string().trim().max(40, "Keep the category under 40 characters"),
+  seoTitle: optional, seoDescription: optional,
+});
+
+export function postPublishErrors(p: z.output<typeof PostInput>) {
+  const e: Record<string, string> = {};
+  if (p.excerpt.length < 30) e.excerpt = "Write at least 30 characters. Google shows this under the title";
+  if (!p.body.trim()) e.body = "Write the article";
   return e;
 }
 

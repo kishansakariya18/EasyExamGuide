@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { AlertRow } from "@/components/alert-row";
+import { PostList } from "@/components/post-list";
 import { Practice } from "@/components/practice";
 import { TrickList } from "@/components/trick-list";
-import { getLatestAlerts, getTrick, getTricks } from "@/lib/content";
+import { getLatestAlerts, getLatestPosts, getTrick, getTricks } from "@/lib/content";
 import { pageMetadata, SITE } from "@/lib/seo";
 
 export const metadata = {
@@ -11,7 +12,7 @@ export const metadata = {
 };
 
 export default async function Home() {
-  const [alerts, tricks] = await Promise.all([getLatestAlerts(5), getTricks({ take: 4 })]);
+  const [alerts, tricks, posts] = await Promise.all([getLatestAlerts(5), getTricks({ take: 4 }), getLatestPosts(4)]);
   const featured = tricks[0] ? await getTrick(tricks[0].slug) : null;
   const q = featured?.questions[0];
 
@@ -52,6 +53,16 @@ export default async function Home() {
         </div>
         <TrickList tricks={tricks} />
       </section>
+
+      {posts.length > 0 && (
+        <section aria-labelledby="posts" className="wrap pt-14">
+          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6">
+            <h2 id="posts" className="text-3xl font-extrabold">From the blog</h2>
+            <Link href="/blog" className="grid min-h-11 place-items-center font-semibold text-pen underline underline-offset-4">All articles</Link>
+          </div>
+          <PostList posts={posts} />
+        </section>
+      )}
     </>
   );
 }

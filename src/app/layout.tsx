@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: SITE.name, template: `%s | ${SITE.name}` },
   description: SITE.description,
+  robots: SITE.live ? undefined : { index: false },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

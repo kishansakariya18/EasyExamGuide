@@ -14,12 +14,12 @@ export async function getAlert(slug: string, locale: Locale = "EN") {
   return db.examAlert.findFirst({ where: { slug, ...live(locale) }, include: { category: true } });
 }
 
-export async function getLatestAlerts(take = 20, locale: Locale = "EN") {
+export async function getLatestAlerts(take = 20, category?: string, locale: Locale = "EN") {
   "use cache";
   cacheLife("max");
   cacheTag("alerts");
   return db.examAlert.findMany({
-    where: live(locale),
+    where: { ...live(locale), category: category ? { slug: category } : undefined },
     orderBy: { publishedAt: "desc" },
     take,
     select: {
@@ -42,6 +42,38 @@ export async function getUrgentAlert(locale: Locale = "EN") {
     },
     orderBy: { publishedAt: "desc" },
     select: { slug: true, title: true },
+  });
+}
+
+export async function getPost(slug: string, locale: Locale = "EN") {
+  "use cache";
+  cacheLife("max");
+  cacheTag("posts");
+  return db.post.findFirst({ where: { slug, ...live(locale) }, include: { category: true } });
+}
+
+export async function getLatestPosts(take = 50, category?: string, locale: Locale = "EN") {
+  "use cache";
+  cacheLife("max");
+  cacheTag("posts");
+  return db.post.findMany({
+    where: { ...live(locale), category: category ? { slug: category } : undefined },
+    orderBy: { publishedAt: "desc" },
+    take,
+    select: { slug: true, title: true, excerpt: true, publishedAt: true, category: { select: { name: true } } },
+  });
+}
+export type PostCard = Awaited<ReturnType<typeof getLatestPosts>>[number];
+
+/** Only categories with live alerts, so no empty page is ever linked or indexed. */
+export async function getAlertCategories(locale: Locale = "EN") {
+  "use cache";
+  cacheLife("max");
+  cacheTag("alerts");
+  return db.category.findMany({
+    where: { alerts: { some: live(locale) } },
+    orderBy: { name: "asc" },
+    select: { slug: true, name: true, description: true },
   });
 }
 
@@ -81,7 +113,7 @@ export type TrickCard = Awaited<ReturnType<typeof getTricks>>[number];
 export async function getRedirect(path: string) {
   "use cache";
   cacheLife("max");
-  cacheTag("alerts", "tricks");
+  cacheTag("alerts", "posts", "tricks");
   return (await db.redirect.findUnique({ where: { fromPath: path } }))?.toPath ?? null;
 }
 
@@ -89,8 +121,10 @@ export async function getRedirect(path: string) {
 export async function getSitemapEntries(locale: Locale = "EN") {
   "use cache";
   cacheLife("max");
-  cacheTag("alerts", "posts", "tricks", "courses");
+  cacheTag("alerts", "posts", "tricks");
   const args = { where: live(locale), select: { slug: true, updatedAt: true } };
-  const [alerts, tricks] = await Promise.all([db.examAlert.findMany(args), db.trick.findMany(args)]);
-  return { alerts, tricks }; // add posts and courses when their pages exist
+  const [alerts, posts, tricks] = await Promise.all([
+    db.examAlert.findMany(args), db.post.findMany(args), db.trick.findMany(args),
+  ]);
+  return { alerts, posts, tricks }; // add courses when their pages exist
 }

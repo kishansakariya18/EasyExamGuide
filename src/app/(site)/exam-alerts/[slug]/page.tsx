@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { AdSlot } from "@/components/ad-slot";
 import { Markdown } from "@/components/markdown";
@@ -63,7 +64,10 @@ export default async function AlertPage({ params }: Props) {
           publisher: { "@type": "Organization", name: SITE.name, url: SITE.url },
         }}
       />
-      <h1 className="text-4xl font-extrabold">{alert.title}</h1>
+      <Link href={alert.category ? `/exam-alerts/category/${alert.category.slug}` : "/exam-alerts"} className="inline-grid min-h-11 place-items-center font-semibold text-pen underline underline-offset-4">
+        {alert.category ? `${alert.category.name} exam alerts` : "Exam alerts"}
+      </Link>
+      <h1 className="mt-2 text-4xl font-extrabold">{alert.title}</h1>
       <p className="mt-3 text-xl text-muted">{alert.summary}</p>
       <dl className="my-8 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-5">
         {facts.map(([label, value]) => (
