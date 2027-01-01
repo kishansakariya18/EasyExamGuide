@@ -1,0 +1,376 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────── Users and login (shape required by Better Auth) ─────────────
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  role          String    @default("user") // "user" or "admin"
+  banned        Boolean?  @default(false)
+  banReason     String?
+  banExpires    DateTime?
+
+  sessions    Session[]
+  accounts    Account[]
+  posts       Post[]
+  tricks      Trick[]
+  orders      Order[]
+  enrollments Enrollment[]
+  progress    LessonProgress[]
+
+  @@map("user")
+}
+
+model Session {
+  id             String   @id
+  token          String   @unique
+  expiresAt      DateTime
+  ipAddress      String?
+  userAgent      String?
+  impersonatedBy String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ───────────── Content shared pieces ─────────────
+
+// English lives at /..., Hindi at /hi/..., Gujarati at /gu/...
+enum Locale {
+  EN
+  HI
+  GU
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+// An exam family such as SSC, Banking, Railways. Powers category pages and filters.
+model Category {
+  id          String      @id @default(cuid())
+  slug        String      @unique
+  name        String
+  description String? // shown on the category page and used as its meta description
+  posts       Post[]
+  alerts      ExamAlert[]
+  courses     Course[]
+}
+
+// Old URL to new URL, written whenever a published slug changes, so rankings survive.
+model Redirect {
+  id        String   @id @default(cuid())
+  fromPath  String   @unique
+  toPath    String
+  createdAt DateTime @default(now())
+}
+
+// ───────────── Blog posts ─────────────
+
+model Post {
+  id             String        @id @default(cuid())
+  slug           String
+  locale         Locale        @default(EN)
+  translationKey String        @default(cuid()) // same value on every language version
+  title          String
+  excerpt        String
+  body           String // Markdown
+  coverImage     String?
+  coverAlt       String?
+  faqs           Json? // [{ question, answer }]
+  status         ContentStatus @default(DRAFT)
+  publishedAt    DateTime?
+  seoTitle       String?
+  seoDescription String?
+  authorId       String
+  author         User          @relation(fields: [authorId], references: [id])
+  categoryId     String?
+  category       Category?     @relation(fields: [categoryId], references: [id])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([locale, slug])
+  @@unique([translationKey, locale])
+  @@index([locale, status, publishedAt(sort: Desc)])
+  @@index([categoryId])
+}
+
+// ───────────── Exam alerts ─────────────
+
+enum AlertType {
+  NOTIFICATION
+  ADMIT_CARD
+  EXAM_DATE
+  ANSWER_KEY
+  RESULT
+  SYLLABUS
+}
+
+model ExamAlert {
+  id              String        @id @default(cuid())
+  slug            String
+  locale          Locale        @default(EN)
+  translationKey  String        @default(cuid()) // same value on every language version
+  title           String
+  summary         String
+  body            String // Markdown
+  type            AlertType     @default(NOTIFICATION)
+  organisation    String // "Staff Selection Commission"
+  vacancies       Int?
+  eligibility     String? // short highlight, e.g. "Graduate, age 18 to 32"
+  applyStart      DateTime?     @db.Date
+  applyEnd        DateTime?     @db.Date
+  examDate        DateTime?     @db.Date
+  notificationUrl String? // official PDF
+  applyUrl        String?
+  officialSite    String?
+  isUrgent        Boolean       @default(false) // the "Breaking" toggle
+  urgentUntil     DateTime? // banner switches itself off after this
+  faqs            Json?
+  status          ContentStatus @default(DRAFT)
+  publishedAt     DateTime?
+  seoTitle        String?
+  seoDescription  String?
+  categoryId      String?
+  category        Category?     @relation(fields: [categoryId], references: [id])
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([locale, slug])
+  @@unique([translationKey, locale])
+  @@index([locale, status, publishedAt(sort: Desc)])
+  @@index([isUrgent, urgentUntil])
+  @@index([categoryId])
+}
+
+// ───────────── Math and reasoning tricks ─────────────
+
+enum Subject {
+  MATH
+  REASONING
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+model Trick {
+  id             String             @id @default(cuid())
+  slug           String
+  locale         Locale             @default(EN)
+  translationKey String             @default(cuid()) // same value on every language version
+  title          String
+  summary        String
+  subject        Subject
+  topic          String // "Percentage", "Blood relations"
+  difficulty     Difficulty         @default(EASY)
+  steps          Json // [{ title, body }], body is Markdown with $math$
+  secondsSaved   Int?
+  videoUrl       String? // matching Instagram or Facebook reel
+  status         ContentStatus      @default(DRAFT)
+  publishedAt    DateTime?
+  seoTitle       String?
+  seoDescription String?
+  authorId       String
+  author         User               @relation(fields: [authorId], references: [id])
+  questions      PracticeQuestion[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@unique([locale, slug])
+  @@unique([translationKey, locale])
+  @@index([locale, status, subject, topic])
+}
+
+model PracticeQuestion {
+  id          String   @id @default(cuid())
+  trickId     String
+  trick       Trick    @relation(fields: [trickId], references: [id], onDelete: Cascade)
+  position    Int
+  prompt      String
+  options     String[]
+  answerIndex Int
+  explanation String
+
+  @@unique([trickId, position])
+}
+
+// ───────────── Courses ─────────────
+
+model Course {
+  id             String         @id @default(cuid())
+  slug           String
+  locale         Locale         @default(EN)
+  translationKey String         @default(cuid()) // same value on every language version
+  title          String
+  summary        String
+  description    String // Markdown
+  coverImage     String?
+  language       String         @default("en")
+  pricePaise     Int // Rs 499 is stored as 49900
+  mrpPaise       Int? // struck-through price
+  validityDays   Int? // null means lifetime access
+  faqs           Json?
+  status         ContentStatus  @default(DRAFT)
+  publishedAt    DateTime?
+  seoTitle       String?
+  seoDescription String?
+  categoryId     String?
+  category       Category?      @relation(fields: [categoryId], references: [id])
+  modules        CourseModule[]
+  orders         Order[]
+  enrollments    Enrollment[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([locale, slug])
+  @@unique([translationKey, locale])
+  @@index([locale, status, publishedAt(sort: Desc)])
+  @@index([categoryId])
+}
+
+model CourseModule {
+  id       String   @id @default(cuid())
+  courseId String
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  position Int
+  title    String
+  lessons  Lesson[]
+
+  @@unique([courseId, position])
+}
+
+model Lesson {
+  id            String           @id @default(cuid())
+  moduleId      String
+  module        CourseModule     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  position      Int
+  title         String
+  body          String? // Markdown notes
+  videoId       String? // id at the video host, never a public URL
+  durationSec   Int?
+  isFreePreview Boolean          @default(false)
+  progress      LessonProgress[]
+
+  @@unique([moduleId, position])
+}
+
+// ───────────── Sales ─────────────
+
+enum PaymentProvider {
+  RAZORPAY
+  STRIPE
+}
+
+enum OrderStatus {
+  CREATED
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model Order {
+  id                String          @id @default(cuid())
+  userId            String
+  user              User            @relation(fields: [userId], references: [id])
+  courseId          String
+  course            Course          @relation(fields: [courseId], references: [id])
+  amountPaise       Int // price at the moment of purchase
+  currency          String          @default("INR")
+  status            OrderStatus     @default(CREATED)
+  provider          PaymentProvider
+  providerOrderId   String?         @unique
+  providerPaymentId String?         @unique
+  paidAt            DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  enrollment        Enrollment?
+
+  @@index([userId])
+  @@index([courseId, status])
+}
+
+model Enrollment {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  courseId  String
+  course    Course    @relation(fields: [courseId], references: [id])
+  orderId   String?   @unique // null when an admin grants access by hand
+  order     Order?    @relation(fields: [orderId], references: [id])
+  startsAt  DateTime  @default(now())
+  expiresAt DateTime?
+
+  @@unique([userId, courseId])
+}
+
+model LessonProgress {
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId    String
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  completedAt DateTime @default(now())
+
+  @@id([userId, lessonId])
+}
+
+// Every webhook the payment gateway sends, stored once, so a repeat never enrols twice.
+model PaymentEvent {
+  id         String          @id // the gateway's own event id
+  provider   PaymentProvider
+  type       String
+  payload    Json
+  receivedAt DateTime        @default(now())
+}
