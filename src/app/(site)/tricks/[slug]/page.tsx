@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { AdSlot } from "@/components/ad-slot";
 import { Markdown } from "@/components/markdown";
 import { Practice } from "@/components/practice";
-import { getTrick, getTricks } from "@/lib/content";
+import { getRedirect, getTrick, getTricks } from "@/lib/content";
 import { absolute, JsonLd, pageMetadata, SITE } from "@/lib/seo";
 
 type Props = PageProps<"/tricks/[slug]">;
@@ -28,8 +28,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function TrickPage({ params }: Props) {
-  const trick = await getTrick((await params).slug);
-  if (!trick) notFound();
+  const { slug } = await params;
+  const trick = await getTrick(slug);
+  if (!trick) {
+    const moved = await getRedirect(`/tricks/${slug}`);
+    if (moved) permanentRedirect(moved);
+    notFound();
+  }
   const hub = trick.subject === "MATH" ? { name: "Math tricks", path: "/tricks/math" } : { name: "Reasoning tricks", path: "/tricks/reasoning" };
   const url = absolute(`/tricks/${trick.slug}`);
 
@@ -73,6 +78,10 @@ export default async function TrickPage({ params }: Props) {
           </li>
         ))}
       </ol>
+
+      {trick.videoUrl && (
+        <p className="mt-10"><a href={trick.videoUrl} className="font-semibold text-pen underline underline-offset-4">Watch this trick as a reel</a></p>
+      )}
 
       {trick.questions.length > 0 && (
         <section aria-labelledby="practice" className="mt-14">

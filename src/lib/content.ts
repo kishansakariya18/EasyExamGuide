@@ -77,6 +77,14 @@ export async function getTricks(
 }
 export type TrickCard = Awaited<ReturnType<typeof getTricks>>[number];
 
+/** Where an old address now leads, if the page was renamed. */
+export async function getRedirect(path: string) {
+  "use cache";
+  cacheLife("max");
+  cacheTag("alerts", "tricks");
+  return (await db.redirect.findUnique({ where: { fromPath: path } }))?.toPath ?? null;
+}
+
 /** Everything the sitemap needs: only live pages, with real edit dates. */
 export async function getSitemapEntries(locale: Locale = "EN") {
   "use cache";

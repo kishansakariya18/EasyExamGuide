@@ -5,7 +5,10 @@ export const SITE = {
   name: "Easy Exam Guide",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   description: "Exam alerts, math and reasoning tricks, and courses for competitive exams.",
-  social: [] as { name: string; url: string }[], // your Facebook and Instagram pages
+  social: [
+    { name: "Instagram", url: "https://www.instagram.com/easy_exam_tricks/" },
+    { name: "Facebook", url: "https://www.facebook.com/easy.exams" },
+  ],
 };
 
 export const absolute = (path: string) => new URL(path, SITE.url).toString();

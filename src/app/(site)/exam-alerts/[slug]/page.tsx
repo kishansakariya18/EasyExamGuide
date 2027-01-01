@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { AdSlot } from "@/components/ad-slot";
 import { Markdown } from "@/components/markdown";
-import { getAlert, getLatestAlerts } from "@/lib/content";
+import { getAlert, getLatestAlerts, getRedirect } from "@/lib/content";
 import { absolute, JsonLd, pageMetadata, SITE } from "@/lib/seo";
 
 type Props = PageProps<"/exam-alerts/[slug]">;
@@ -33,7 +33,11 @@ const date = new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeZone: "UT
 export default async function AlertPage({ params }: Props) {
   const { slug } = await params;
   const alert = await getAlert(slug);
-  if (!alert) notFound();
+  if (!alert) {
+    const moved = await getRedirect(`/exam-alerts/${slug}`);
+    if (moved) permanentRedirect(moved);
+    notFound();
+  }
 
   const facts = [
     ["Organisation", alert.organisation],
@@ -71,7 +75,11 @@ export default async function AlertPage({ params }: Props) {
       </dl>
       <Markdown>{alert.body}</Markdown>
       <AdSlot slot="1234567890" />
-      {alert.applyUrl && <a href={alert.applyUrl} rel="noopener" className="mt-8 inline-grid min-h-12 place-items-center rounded-lg bg-pen px-6 font-bold text-white hover:bg-pen-deep">Apply on the official site</a>}
+      <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+        {alert.applyUrl && <a href={alert.applyUrl} rel="noopener" className="grid min-h-12 place-items-center rounded-lg bg-pen px-6 font-bold text-white hover:bg-pen-deep">Apply on the official site</a>}
+        {alert.notificationUrl && <a href={alert.notificationUrl} rel="noopener" className="font-semibold text-pen underline underline-offset-4">Official notification</a>}
+        {alert.officialSite && <a href={alert.officialSite} rel="noopener" className="font-semibold text-pen underline underline-offset-4">Official website</a>}
+      </div>
     </article>
   );
 }

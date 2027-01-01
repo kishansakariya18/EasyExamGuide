@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Easy Exam Guide
 
-## Getting Started
+Exam alerts, math and reasoning tricks, and (soon) courses for competitive exams.
+Built with Next.js, Prisma 7 on Postgres, Better Auth and Tailwind CSS.
 
-First, run the development server:
+## Run it on your computer
+
+1. Install Node.js 22 or newer.
+2. Create a free Postgres database, for example at neon.com.
+3. Copy `.env.example` to `.env` and fill it in.
+4. Run:
 
 ```bash
+npm install
+npx prisma migrate deploy
+npx prisma db seed   # sample tricks and alerts, for development only
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Make yourself admin
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Create a Google OAuth client with the redirect address `http://localhost:3000/api/auth/callback/google`, and add its id and secret to `.env`.
+2. Sign in once at `/login`.
+3. Run this on the database, then open `/admin`:
 
-## Learn More
+```sql
+update "user" set role = 'admin' where email = 'your-email';
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Good to know
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Keep `prisma` and `@prisma/client` on version 7 until Better Auth supports version 8.
+- Keep `katex` on the version that `rehype-katex` uses, or fractions print wrongly.
+- Public `[slug]` pages need `export const ensureStatic = "navigation"`, so wrong addresses return a real 404.
+- Every admin page and server action must call `requireAdmin()`.
+- Ads stay off until `NEXT_PUBLIC_ADSENSE_CLIENT` is set.
