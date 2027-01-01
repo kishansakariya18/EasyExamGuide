@@ -19,6 +19,8 @@ npm run dev
 
 Open http://localhost:3000.
 
+On Vercel, `vercel-build` runs `prisma migrate deploy` before each production build, so new migrations reach the live database by themselves. Preview builds never touch the database schema.
+
 ## Make yourself admin
 
 1. Create a Google OAuth client with the redirect address `http://localhost:3000/api/auth/callback/google`, and add its id and secret to `.env`.
